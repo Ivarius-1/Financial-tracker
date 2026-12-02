@@ -1,0 +1,1 @@
+import{G as s,H as r,C as o}from"./kjdiuLa9.js";import{u as i}from"./D8pBDAfw.js";const c=s(async()=>{let t,a;const e=i();try{[t,a]=r(()=>e("/stats/summary")),await t,a()}catch{return o("/login")}});export{c as default};

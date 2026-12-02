@@ -1,0 +1,155 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider = "postgresql"
+  extensions = [citext]
+}
+
+model Users {
+  id String @default(uuid()) @id
+  email String @unique
+  name String
+  password String
+  createdAt DateTime @default(now())
+  accounts Accounts[]
+  categories Categories[]
+  transactions Transaction[]
+  budgets Budgets[]
+  goals Goals[]
+  recurring Recurring_TX[]
+  aiMessages AiMessage[]
+}
+
+model Accounts {
+  id  String @default(uuid()) @id
+  userId String
+  name String
+  balance Decimal @db.Decimal(14,3)
+  archivedAt DateTime?
+  type AccountType
+  user Users @relation(fields: [userId], references: [id])
+  transactionFrom Transaction[] @relation("TxFromAccount")
+  transactionTo Transaction[] @relation("TxToAccount")
+  recurring Recurring_TX[]
+  @@index([userId])
+}
+
+model Categories {
+  id String @default(uuid()) @id
+  name String @db.Citext
+  userId String
+  user Users? @relation(fields: [userId], references: [id])
+  parentId String?
+  parent Categories? @relation("CategoryHierarchy",fields: [parentId], references: [id])
+  children Categories[] @relation("CategoryHierarchy")
+  transactions Transaction[]
+  budgets Budgets[]
+  recurring Recurring_TX[]
+  type CategoryType
+  @@unique([userId, name, type])
+}
+
+model Transaction {
+  id String @default(uuid()) @id
+  userId String
+  user Users @relation(fields: [userId], references: [id])
+  accountId String
+  account Accounts @relation("TxFromAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  transferAccountId String?
+  transferAccount Accounts? @relation("TxToAccount", fields: [transferAccountId], references: [id], onDelete: Restrict)
+  categoryId String?
+  category Categories? @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  type TransactionType
+  amount Decimal @db.Decimal(14,3)
+  date DateTime
+  comment String?
+  @@index([accountId])
+  @@index([categoryId])
+  @@index([userId, date])
+}
+
+model Budgets {
+  id String @default(uuid()) @id
+  userId String
+  user Users @relation(fields: [userId], references: [id])
+  categoryId String
+  category Categories @relation(fields: [categoryId], references: [id])
+  limitAmount Decimal @db.Decimal(14,3)
+  periodStart DateTime
+  periodEnd DateTime
+  @@index([userId])
+}
+
+model Goals {
+  id String @default(uuid()) @id
+  userId String
+  user Users @relation(fields: [userId], references: [id])
+  name String
+  targetAmount Decimal @db.Decimal(14,3)
+  currentAmount Decimal @db.Decimal(14,3)
+  targetDate DateTime
+  @@index([userId])
+}
+
+model Recurring_TX {
+  id String @default(uuid()) @id
+  userId String
+  user Users @relation(fields: [userId], references: [id])
+  accountId String
+  account Accounts @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  categoryId String
+  category Categories @relation(fields: [categoryId], references: [id])
+  amount Decimal @db.Decimal(14,3)
+  type TransactionType
+  frequency Frequency
+  nextRunDate DateTime
+  isActive Boolean @default(true)
+  @@index([userId])
+}
+
+model AiMessage {
+  id String @default(uuid()) @id
+  userId String
+  user Users @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role AiRole
+  content String
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+enum AiRole {
+  user
+  assistant
+}
+
+enum CategoryType {
+  income
+  expense
+}
+
+enum Frequency {
+  daily
+  weekly
+  monthly
+}
+
+enum AccountType {
+  cash
+  card
+  deposit
+}
+
+enum TransactionType {
+  income
+  expense
+  transfer
+}
